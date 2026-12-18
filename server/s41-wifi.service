@@ -1,0 +1,13 @@
+[Unit]
+Description=CAT S41 WMT Wi-Fi loader and power-on daemon
+After=local-fs.target
+Before=wpa_supplicant@wlan0.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/sbin/s41-wifi-daemon
+Restart=no
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

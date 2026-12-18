@@ -15,17 +15,18 @@ This project turns a CAT S41 into a standalone ARM64 Linux server: the phone boo
 - **Boot:** a custom boot image `server/boot-s41-final3.img` (Linux 4.4.83 #27 + initramfs) in the `boot` partition (p23). Android does not participate in booting.
 - **Root filesystem:** Ubuntu 24.04.5 LTS ARM64 on the ext4 image `/mnt/sd/rootfs.ext4` inside the exFAT microSD partition; `/` is mounted as `/dev/loop0` by initramfs, and `/run` is tmpfs.
 - **System:** a regular `systemd` as PID 1; `ssh`, `systemd-journald`, `net-setup`, and `systemd-networkd` are active; there are no failed units.
-- **Network:** USB gadget `usb0` (`0525:a4a2`, CDC ECM, `cdc_ether` driver on the PC); the phone gets `192.168.77.2/24` and the PC gets `192.168.77.1/24`.
+- **Network:** USB gadget `usb0` (`0525:a4a2`, CDC ECM, `cdc_ether` driver on the PC) for management; the phone gets `192.168.77.2/24` and the PC gets `192.168.77.1/24`. Wi-Fi (`wlan0`, MediaTek CONNSYS gen2 via the built-in WMT driver and a userspace loader daemon) connects to the network from `.env` and uses the static IPv4 address from `WIFI_STATIC_IP` (with gateway/DNS at the first address of the /24), providing internet access for apt and SSH over Wi-Fi.
 - **Access:** SSH for `root` is key-only; the phone has unique host keys and `/root/.ssh/authorized_keys` contains the public key matching `server/s41-ssh-key`.
 - **Recovery fallback:** initramfs can restore the stock `boot` from `/mnt/cache/stock-boot.bin` if mounting microSD/rootfs or `switch_root` fails; this branch has intentionally not been tested.
-- **Verified on the physical device:** boot without Android, `systemctl is-system-running` = `running`, and `systemctl reboot` re-enumerates the USB gadget and allows SSH login again. See [docs/rootfs.md][rootfs] for details.
+- **Verified on the physical device:** boot without Android, `systemctl is-system-running` = `running`, `systemctl reboot` re-enumerates the USB gadget and allows SSH login again, and Wi-Fi reconnects automatically after reboot with working `apt`. See [docs/rootfs.md][rootfs] for details.
 
 ## How It Works
 
 1. The bootloader loads `boot` (p23): kernel #27 and initramfs.
 2. Initramfs mounts cache (`p28`), microSD (`mmcblk1p1`), and `/mnt/sd/rootfs.ext4` as `/dev/loop0`, brings up the USB gadget `usb0`, mounts tmpfs on `/run`, and runs `switch_root` into `/sbin/init`.
 3. Ubuntu starts systemd, `net-setup` assigns the address to `usb0`, and `sshd` accepts key-based connections.
-4. When needed, the root filesystem can be edited on a PC by removing the microSD card; BROM is not required. Flashing `boot` and rolling back are done via BROM/DA as described in [docs/bootloader.md][bootloader].
+4. `s41-wifi.service` runs the userspace WMT daemon, initializes the built-in connectivity drivers, answers the kernel patch-fetch request, powers on station/P2P Wi-Fi, and creates `wlan0`; then `wpa_supplicant@wlan0.service` associates using the hashed credentials derived from `.env`, and `systemd-networkd` applies the static address from `WIFI_STATIC_IP` on `wlan0`.
+5. When needed, the root filesystem can be edited on a PC by removing the microSD card; BROM is not required. Flashing `boot` and rolling back are done via BROM/DA as described in [docs/bootloader.md][bootloader].
 
 ## Quick Connect from PC
 
@@ -46,10 +47,12 @@ The private client key `server/s41-ssh-key` stays on the PC only; the correspond
 
 ## Limitations
 
-- Only USB networking to the PC works; there is no internet access or DNS through it. Installing packages requires another channel or proxying through the PC.
-- The display, touchscreen, cameras, Wi-Fi, and modem are not configured; power and thermal behavior under sustained load have not been tested.
+- USB networking is only a management link: there is no default route or DNS over `usb0`. Internet access comes from the single Wi-Fi network configured from `.env`; if that AP is unavailable, package installation requires another channel or proxying through the PC.
+- The display, touchscreen, cameras, modem, and Bluetooth are not configured; power and thermal behavior under sustained load have not been tested.
 - The rootfs image remains a cloud image and is not minimal (snapd, apport, pollinate, unattended-upgrades, etc.); high load is possible during the first minutes after boot.
 - `systemd-networkd` does not manage `usb0` (the interface is marked unmanaged); `net-setup` assigns the address.
+- The kernel is built with Android paranoid networking: unprivileged network clients need GID 3003 (`inet`), which is configured for apt's `_apt` user; the iputils `ping` binary still fails with a socket permission error.
+- The running kernel is not managed by apt/dpkg: it lives in eMMC `boot` (p23), so kernel updates require flashing a new boot image via BROM/DA, and `needrestart`'s kernel check is disabled in `/etc/needrestart/needrestart.conf`.
 - See [docs/rootfs.md][rootfs] for details on limitations and configuration.
 
 ## Documentation
@@ -64,7 +67,7 @@ The private client key `server/s41-ssh-key` stays on the PC only; the correspond
 
 ## Repository Files
 
-- [server/README.md][server-readme] — final boot image, its sha256, initramfs, and SSH key.
+- [server/README.md][server-readme] — final boot image, its sha256, initramfs, Wi-Fi daemon/service/config sources, and SSH key.
 - [firmware/README.md][firmware-readme] — auxiliary preloader for `mtkclient --preloader`.
 - `.gitignore` — excludes private backups, keys, logs, temporary files, and generated artifacts; the final boot image and preloader are tracked explicitly.
 

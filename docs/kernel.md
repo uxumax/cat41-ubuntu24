@@ -20,6 +20,8 @@ Build #27 output: `/tmp/opencode/notkit-out/arch/arm64/boot/Image.gz`, log `/tmp
 - `arch/arm64/kernel/traps.c`: for syscalls newer than the 4.4 table (`syscallno >= __NR_syscalls`, including `statx` 291, `rseq` 293, `faccessat2` 439), the verbose dump in `do_ni_syscall` is disabled so the old kernel does not flood the log with registers while modern userspace runs.
 - `drivers/power/mediatek/charger/mtk_chg_type_det.c`: added handling for `POWER_SUPPLY_PROP_CHARGE_TYPE` (returns `POWER_SUPPLY_CHARGE_TYPE_UNKNOWN`).
 - `drivers/power/power_supply_sysfs.c`: changed the message about an unhandled property from `dev_err` to `dev_dbg`.
+- Wi-Fi/connectivity support is already present in #27: `CONFIG_MTK_COMBO=y`, `CONFIG_MTK_COMBO_CHIP_CONSYS_6757=y`, `CONFIG_MTK_COMBO_WIFI=y`, `CONFIG_MTK_BTIF=y`, `CONFIG_MTK_COMBO_BT=y`, `CONFIG_MTK_COMBO_GPS=y`; the MediaTek WMT drivers and the gen2 WLAN driver are built in (`MTK_WCN_BUILT_IN_DRIVER`). No additional kernel patch was needed for Wi-Fi; the missing part is userspace bring-up (`wmt_loader`/`wmt_launcher`), replaced by `server/s41-wifi-daemon.py` on the rootfs. The gen2 WLAN driver requests `WIFI_RAM_CODE_6755` via `request_firmware()` from `/lib/firmware`.
+- `CONFIG_ANDROID_PARANOID_NETWORK=y` remains from the Android configuration: non-root processes may create network sockets only if they are in GID 3003 (`AID_INET`). This affects apt's `_apt` sandbox and other unprivileged network clients; see [rootfs.md](rootfs.md#wi-fi).
 
 ## Why systemd Previously Hung
 

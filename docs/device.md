@@ -28,6 +28,8 @@ Key partitions:
 
 Preloader_a/b are `mmcblk0boot0/1`. Only `seccfg` and `boot` (p23) were changed in eMMC; `userdata` was not touched. The root filesystem lives separately on microSD at `/rootfs.ext4`, and Android itself is not used to run the server.
 
+Stock Wi-Fi firmware and calibration data were read read-only from `p27` (`system`, `/vendor/firmware/`) and `p8` (NVRAM, `/APCFG/APRDEB/WIFI` and `WIFI_CUSTOM`) and copied into the Ubuntu rootfs; neither partition was modified. See [rootfs.md](rootfs.md#wi-fi) for the copied files and runtime paths.
+
 ## Backups and Privacy
 
 - `/home/user/cat41-backup-20261216/` — backups of 26 eMMC partitions made before the changes (including `boot.bin`, the original `seccfg.bin`, the prepared `seccfg_unlocked.bin`, and `SHA256SUMS`). These are private data and must not be published or uploaded to third-party services.

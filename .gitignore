@@ -6,7 +6,10 @@ backup/
 *.backup
 *.dump
 
-# Keys, passwords, and local SSH data
+# Keys, passwords, and local environment secrets
+/.env
+/.env.*
+!.env.example
 /server/s41-ssh-key
 /server/s41-ssh-key.pub
 *.pem

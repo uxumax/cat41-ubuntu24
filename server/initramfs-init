@@ -1,0 +1,84 @@
+#!/bin/busybox sh
+BB=/bin/busybox
+$BB mount -t proc proc /proc
+$BB mount -t sysfs sysfs /sys
+$BB mkdir -p /dev /tmp /mnt/cache /mnt/sd /newroot
+$BB mount -t devtmpfs devtmpfs /dev 2>/dev/null
+$BB sleep 1
+CACHE_OK=0
+$BB mount -t ext4 -o rw /dev/mmcblk0p28 /mnt/cache 2>/tmp/cache.err && CACHE_OK=1
+L=/tmp/bootlog.txt
+$BB echo "== cat41 linux boot ==" > $L
+if [ $CACHE_OK -eq 1 ]; then
+  L=/mnt/cache/linuxboot.log
+  $BB cp /tmp/bootlog.txt $L
+  $BB chmod 666 $L
+fi
+say() { $BB echo "$@" >> $L; }
+run() { say "== $*"; "$@" >> $L 2>&1; rc=$?; say "rc=$rc"; return $rc; }
+SD_OK=0
+fallback() {
+  say "FALLBACK reason=$1"
+  $BB dmesg >> $L 2>&1
+  if [ $CACHE_OK -eq 1 ] && [ -f /mnt/cache/stock-boot.bin ]; then
+    say "restoring stock boot from cache"
+    /restore_helper /mnt/cache/stock-boot.bin /dev/mmcblk0p23 >> $L 2>&1
+    say "helper_rc=$?"
+  fi
+  if [ $SD_OK -eq 1 ]; then $BB sync; $BB umount /mnt/sd 2>/dev/null; fi
+  if [ $CACHE_OK -eq 1 ]; then $BB sync; $BB umount /mnt/cache 2>/dev/null; fi
+  $BB sync
+  $BB sleep 2
+  $BB reboot -f
+  $BB sleep 1
+  exec $BB sh
+}
+say "cache_mount=$CACHE_OK"
+say "-- waiting mmcblk1p1"
+i=0
+while [ $i -lt 150 ]; do
+  [ -b /dev/mmcblk1p1 ] && break
+  $BB sleep 0.1
+  i=$((i+1))
+done
+say "mmcblk1p1_wait_tenths=$i"
+[ -b /dev/mmcblk1p1 ] || fallback no_mmcblk1p1
+run $BB mount -t exfat -o rw /dev/mmcblk1p1 /mnt/sd || fallback exfat_mount_failed
+SD_OK=1
+$BB ls -l /mnt/sd/rootfs.ext4 >> $L 2>&1
+[ -f /mnt/sd/rootfs.ext4 ] || fallback no_rootfs_file
+run $BB losetup /dev/loop0 /mnt/sd/rootfs.ext4 || fallback losetup_failed
+run $BB mount -t ext4 -o rw,errors=remount-ro /dev/loop0 /newroot || fallback ext4_mount_failed
+$BB mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/mnt/sd
+i=0
+while [ $i -lt 150 ]; do
+  [ -e /sys/class/net/usb0 ] && break
+  $BB sleep 0.1
+  i=$((i+1))
+done
+say "usb0_wait_tenths=$i"
+$BB ifconfig usb0 192.168.77.2 netmask 255.255.255.0 up >> $L 2>&1
+say "usb0_up_rc=$?"
+$BB ifconfig -a >> $L 2>&1
+$BB sleep 2
+$BB dmesg > /mnt/cache/linux-dmesg.txt 2>>$L
+$BB ls -l /sys/class/udc > /mnt/cache/udc.txt 2>&1
+for u in /sys/class/udc/*; do $BB echo "$u state=$($BB cat $u/state 2>/dev/null)" >> /mnt/cache/udc.txt 2>&1; done
+$BB ls -l /sys/class/net >> /mnt/cache/udc.txt 2>&1
+$BB cat /sys/class/net/usb0/address /sys/class/net/usb0/operstate >> /mnt/cache/udc.txt 2>&1
+$BB chmod 666 /mnt/cache/linux-dmesg.txt 2>/dev/null
+$BB cp $L /mnt/sd/linuxboot.log 2>>$L
+$BB chmod 666 /mnt/sd/linuxboot.log 2>/dev/null
+say "switching root"
+$BB mkdir -p /newroot/run
+$BB mount -t tmpfs -o mode=755 tmpfs /newroot/run 2>/dev/null
+$BB mount --move /dev /newroot/dev || fallback move_dev_failed
+$BB mount --move /proc /newroot/proc || fallback move_proc_failed
+$BB mount --move /sys /newroot/sys || fallback move_sys_failed
+$BB mount --move /mnt/sd /newroot/mnt/sd || fallback move_sd_failed
+if [ $CACHE_OK -eq 1 ]; then
+  $BB sync
+  $BB umount /mnt/cache 2>/dev/null
+fi
+exec $BB switch_root /newroot /sbin/init
+fallback switch_root_returned

@@ -1,0 +1,60 @@
+# Private backups and dumps
+/backup-*/
+/backup-9K1B5LcH/
+backup/
+*.bak
+*.backup
+*.dump
+
+# Keys, passwords, and local SSH data
+/server/s41-ssh-key
+/server/s41-ssh-key.pub
+*.pem
+*.key
+*.ppk
+id_rsa*
+id_ed25519*
+id_ecdsa*
+authorized_keys
+known_hosts
+
+# Generated images, disks, and archives
+*.img
+*.bin
+*.raw
+*.qcow2
+*.ext4
+*.cpio
+*.cpio.gz
+*.7z
+*.zip
+*.deb
+*.tar
+*.tar.gz
+*.tar.zst
+*.zst
+
+# Kernel build artifacts and temporary files
+Image
+Image.gz
+vmlinux
+*.o
+*.ko
+*.mod
+*.dtb
+*.dtbo
+*.cmd
+.state
+state.json
+*.log
+*.tmp
+*.swp
+*~
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+# Final artifacts intentionally tracked in the repository
+!server/boot-s41-final3.img
+!firmware/images/preloader_cci_k57pv1.bin

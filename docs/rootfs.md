@@ -98,7 +98,7 @@ Installed offline with `dpkg -i` from downloaded Ubuntu Noble arm64 `.deb` files
 - `/etc/systemd/system/s41-wifi.service` (`Type=notify`, enabled, source `server/s41-wifi.service`) runs the daemon at boot.
 - `/etc/systemd/network/20-wlan.network` (source `server/20-wlan.network`, generated from `WIFI_STATIC_IP` in `.env`) matches `wlan0` and configures a static `/24` address, gateway, and DNS in `systemd-networkd` (`DHCP` is off). The gateway and DNS are the first address of the same `/24` (`x.y.z.1`). If `WIFI_STATIC_IP` changes in `.env`, regenerate `server/20-wlan.network` and copy it to the phone, then run `networkctl reload && networkctl reconfigure wlan0`.
 - `wpa_supplicant.service` is disabled; `wpa_supplicant@wlan0.service` is enabled and ordered after `s41-wifi.service` via `/etc/systemd/system/wpa_supplicant@wlan0.service.d/10-s41-wifi.conf`.
-- `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` (mode `600`, root-only) is generated from `WIFI_SSID` and `WIFI_PASSWORD` in the ignored local `.env`: the SSID is stored as hex and the PSK as a PBKDF2-SHA1 hash, so the plaintext password is not written to the rootfs. The `.env` file must stay out of Git; do not publish or transfer it.
+- `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` (mode `600`, root-only) is generated from `WIFI_SSID` and `WIFI_PASSWORD` in the ignored local `.env`: the SSID is stored as hex and the PSK as a PBKDF2-SHA1 hash, so the plaintext password is not written to the rootfs. `.env.example` in the repository root lists all supported variables (`WIFI_SSID`, `WIFI_PASSWORD`, `WIFI_STATIC_IP`). The `.env` file must stay out of Git; do not publish or transfer it.
 
 ### Android paranoid networking and apt
 

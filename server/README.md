@@ -11,7 +11,7 @@ The server runs standalone on a physical CAT S41: it boots its own kernel 4.4.83
 - `20-wlan.network` — `systemd-networkd` static IPv4 configuration for `wlan0` generated from `WIFI_STATIC_IP` in `.env` (`Address=<ip>/24`, gateway and DNS at the first address of the /24, no DHCP), installed as `/etc/systemd/network/20-wlan.network`.
 - `s41-ssh-key`, `s41-ssh-key.pub` — private root client key and its public part. Both are ignored by git and stay on the PC only; do not publish or transfer them.
 
-The Wi-Fi PSK configuration is generated on the phone from the ignored `.env` (`WIFI_SSID`/`WIFI_PASSWORD`) into `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` with a hashed PSK and mode `600`; it is intentionally not stored in the repository.
+The Wi-Fi PSK configuration is generated on the phone from the ignored `.env` (`WIFI_SSID`/`WIFI_PASSWORD`) into `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` with a hashed PSK and mode `600`; it is intentionally not stored in the repository. Copy `.env.example` from the repository root for the full list of supported variables (`WIFI_SSID`, `WIFI_PASSWORD`, `WIFI_STATIC_IP`).
 
 The local QEMU prototype (`rootfs.ext4`, `rootfs.sha256`, `disk.raw`), old test host keys, `debugfs` staging scripts, and SSH test logs were removed during repository cleanup: they were outdated and out of sync with the phone. The working rootfs is on the phone's microSD card at `/mnt/sd/rootfs.ext4`.
 

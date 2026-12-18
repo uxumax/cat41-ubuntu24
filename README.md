@@ -45,6 +45,16 @@ ssh -i server/s41-ssh-key \
 
 The private client key `server/s41-ssh-key` stays on the PC only; the corresponding public key is stored on the phone. There is no default route and no DNS over USB: this is a dedicated management link.
 
+## Local Wi-Fi Configuration
+
+Wi-Fi bring-up and static networking use the ignored local `.env`. Copy `.env.example` to `.env` and fill in the values:
+
+- `WIFI_SSID` — Wi-Fi network name.
+- `WIFI_PASSWORD` — WPA/WPA2 passphrase.
+- `WIFI_STATIC_IP` — static IPv4 address for `wlan0`, assumed `/24`; gateway and DNS are the first address of the same subnet (`x.y.z.1`).
+
+Never commit `.env` or publish its contents.
+
 ## Limitations
 
 - USB networking is only a management link: there is no default route or DNS over `usb0`. Internet access comes from the single Wi-Fi network configured from `.env`; if that AP is unavailable, package installation requires another channel or proxying through the PC.
